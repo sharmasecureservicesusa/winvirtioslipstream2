@@ -1,0 +1,268 @@
+<?xml version="1.0" encoding="utf-8"?>
+<unattend xmlns="urn:schemas-microsoft-com:unattend">
+
+  <!-- ================================================================= -->
+  <!-- 1. WINDOWS PE PASS (Partitioning, Image Selection, Hardware Bypasses) -->
+  <!-- ================================================================= -->
+  <settings pass="windowsPE">
+    <!-- Setup Regional and Language Settings -->
+    <component name="Microsoft-Windows-International-Core-WinPE" 
+               processorArchitecture="amd64" 
+               publicKeyToken="31bf3856ad364e35" 
+               language="neutral" 
+               versionScope="nonSxS" 
+               xmlns:wcm="http://schemas.microsoft.com/WMIConfig/2002/State" 
+               xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+      <SetupUILanguage>
+        <UILanguage>en-US</UILanguage>
+      </SetupUILanguage>
+      <InputLocale>en-US</InputLocale>
+      <SystemLocale>en-US</SystemLocale>
+      <UILanguage>en-US</UILanguage>
+      <UserLocale>en-US</UserLocale>
+    </component>
+
+    <!-- Windows Setup Configuration -->
+    <component name="Microsoft-Windows-Setup" 
+               processorArchitecture="amd64" 
+               publicKeyToken="31bf3856ad364e35" 
+               language="neutral" 
+               versionScope="nonSxS" 
+               xmlns:wcm="http://schemas.microsoft.com/WMIConfig/2002/State" 
+               xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+
+      <!-- Automated UEFI / GPT Disk Layout -->
+      <DiskConfiguration>
+        <Disk wcm:action="add">
+          <DiskID>0</DiskID>
+          <WillWipeDisk>true</WillWipeDisk>
+          <CreatePartitions>
+            <!-- Partition 1: EFI System Partition (ESP) -->
+            <CreatePartition wcm:action="add">
+              <Order>1</Order>
+              <Type>EFI</Type>
+              <Size>500</Size>
+            </CreatePartition>
+            <!-- Partition 2: Microsoft Reserved Partition (MSR) -->
+            <CreatePartition wcm:action="add">
+              <Order>2</Order>
+              <Type>MSR</Type>
+              <Size>16</Size>
+            </CreatePartition>
+            <!-- Partition 3: Windows Primary OS Partition -->
+            <CreatePartition wcm:action="add">
+              <Order>3</Order>
+              <Type>Primary</Type>
+              <Extend>true</Extend>
+            </CreatePartition>
+          </CreatePartitions>
+          <ModifyPartitions>
+            <!-- Format EFI Partition -->
+            <ModifyPartition wcm:action="add">
+              <Order>1</Order>
+              <PartitionID>1</PartitionID>
+              <Format>FAT32</Format>
+              <Label>System</Label>
+            </ModifyPartition>
+            <!-- Format Windows OS Partition -->
+            <ModifyPartition wcm:action="add">
+              <Order>2</Order>
+              <PartitionID>3</PartitionID>
+              <Format>NTFS</Format>
+              <Label>Windows</Label>
+              <Letter>C</Letter>
+            </ModifyPartition>
+          </ModifyPartitions>
+        </Disk>
+        <WillShowUI>OnError</WillShowUI>
+      </DiskConfiguration>
+
+      <!-- Target OS Image Index & Installation Destination -->
+      <ImageInstall>
+        <OSImage>
+          <InstallFrom>
+            <MetaData wcm:action="add">
+              <Key>/IMAGE/INDEX</Key>
+              <Value>#IMAGE_INDEX_NUM#</Value>
+            </MetaData>
+          </InstallFrom>
+          <InstallTo>
+            <DiskID>0</DiskID>
+            <PartitionID>3</PartitionID>
+          </InstallTo>
+          <WillShowUI>OnError</WillShowUI>
+          <InstallToAvailablePartition>false</InstallToAvailablePartition>
+        </OSImage>
+      </ImageInstall>
+
+      <!-- Windows 11 / Server 2025 Hardware Requirement Bypasses for KVM -->
+      <RunSynchronous>
+        <RunSynchronousCommand wcm:action="add">
+          <Order>1</Order>
+          <Path>reg.exe add "HKLM\SYSTEM\Setup\LabConfig" /v BypassTPMCheck /t REG_DWORD /d 1 /f</Path>
+        </RunSynchronousCommand>
+        <RunSynchronousCommand wcm:action="add">
+          <Order>2</Order>
+          <Path>reg.exe add "HKLM\SYSTEM\Setup\LabConfig" /v BypassSecureBootCheck /t REG_DWORD /d 1 /f</Path>
+        </RunSynchronousCommand>
+        <RunSynchronousCommand wcm:action="add">
+          <Order>3</Order>
+          <Path>reg.exe add "HKLM\SYSTEM\Setup\LabConfig" /v BypassRAMCheck /t REG_DWORD /d 1 /f</Path>
+        </RunSynchronousCommand>
+        <RunSynchronousCommand wcm:action="add">
+          <Order>4</Order>
+          <Path>reg.exe add "HKLM\SYSTEM\Setup\LabConfig" /v BypassCPUCheck /t REG_DWORD /d 1 /f</Path>
+        </RunSynchronousCommand>
+        <RunSynchronousCommand wcm:action="add">
+          <Order>5</Order>
+          <Path>reg.exe add "HKLM\SYSTEM\Setup\LabConfig" /v BypassStorageCheck /t REG_DWORD /d 1 /f</Path>
+        </RunSynchronousCommand>
+      </RunSynchronous>
+
+      <!-- EULA Acceptance and Setup Product Key -->
+      <UserData>
+        <AcceptEula>true</AcceptEula>
+        <ProductKey>
+          <Key>YOUR_PRODUCT_KEY_HERE</Key>
+          <WillShowUI>OnError</WillShowUI>
+        </ProductKey>
+      </UserData>
+
+    </component>
+  </settings>
+
+  <!-- ================================================================= -->
+  <!-- 2. SPECIALIZE PASS (Computer Identity & Remote Desktop Services)   -->
+  <!-- ================================================================= -->
+  <settings pass="specialize">
+    <component name="Microsoft-Windows-Shell-Setup" 
+               processorArchitecture="amd64" 
+               publicKeyToken="31bf3856ad364e35" 
+               language="neutral" 
+               versionScope="nonSxS" 
+               xmlns:wcm="http://schemas.microsoft.com/WMIConfig/2002/State" 
+               xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+      <ComputerName>*</ComputerName>
+      <TimeZone>UTC</TimeZone>
+    </component>
+
+    <!-- Enable Terminal Services -->
+    <component name="Microsoft-Windows-TerminalServices-LocalSessionManager" 
+               processorArchitecture="amd64" 
+               publicKeyToken="31bf3856ad364e35" 
+               language="neutral" 
+               versionScope="nonSxS" 
+               xmlns:wcm="http://schemas.microsoft.com/WMIConfig/2002/State" 
+               xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+      <fDenyTSConnections>false</fDenyTSConnections>
+    </component>
+
+    <!-- Configure Network Level Authentication (NLA) for RDP -->
+    <component name="Microsoft-Windows-TerminalServices-RDP-WinStationExtensions" 
+               processorArchitecture="amd64" 
+               publicKeyToken="31bf3856ad364e35" 
+               language="neutral" 
+               versionScope="nonSxS" 
+               xmlns:wcm="http://schemas.microsoft.com/WMIConfig/2002/State" 
+               xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+      <UserAuthentication>1</UserAuthentication>
+    </component>
+  </settings>
+
+  <!-- ================================================================= -->
+  <!-- 3. OOBE SYSTEM PASS (Logon, Accounts, FirstLogon Commands)        -->
+  <!-- ================================================================= -->
+  <settings pass="oobeSystem">
+    <!-- Regional and UI Locale Settings -->
+    <component name="Microsoft-Windows-International-Core" 
+               processorArchitecture="amd64" 
+               publicKeyToken="31bf3856ad364e35" 
+               language="neutral" 
+               versionScope="nonSxS" 
+               xmlns:wcm="http://schemas.microsoft.com/WMIConfig/2002/State" 
+               xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+      <InputLocale>en-US</InputLocale>
+      <SystemLocale>en-US</SystemLocale>
+      <UILanguage>en-US</UILanguage>
+      <UserLocale>en-US</UserLocale>
+    </component>
+
+    <!-- Shell Setup, First Logon Execution, and OOBE Bypass -->
+    <component name="Microsoft-Windows-Shell-Setup" 
+               processorArchitecture="amd64" 
+               publicKeyToken="31bf3856ad364e35" 
+               language="neutral" 
+               versionScope="nonSxS" 
+               xmlns:wcm="http://schemas.microsoft.com/WMIConfig/2002/State" 
+               xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+
+      <!-- AutoLogon to execute FirstLogonCommands immediately -->
+      <AutoLogon>
+        <Password>
+          <Value>YOUR_PASSWORD_HERE</Value>
+          <PlainText>true</PlainText>
+        </Password>
+        <Enabled>true</Enabled>
+        <LogonCount>2</LogonCount>
+        <Username>Administrator</Username>
+      </AutoLogon>
+
+      <!-- First Logon Automation Pipeline -->
+      <FirstLogonCommands>
+        <!-- 1. Silently Install VirtIO Guest Tools -->
+        <SynchronousCommand wcm:action="add">
+          <Order>1</Order>
+          <Description>Install VirtIO Guest Tools</Description>
+          <CommandLine>powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "$cd = (Get-Volume | Where-Object { Test-Path ($_.DriveLetter + ':\Drivers\virtio-win-gt-x64.msi') -or Test-Path ($_.DriveLetter + ':\Drivers\virtio-win-gt-arm64.msi') }).DriveLetter; if ($cd) { $gt = Get-ChildItem ($cd + ':\Drivers\virtio-win-gt-*.msi') | Select-Object -First 1; Start-Process msiexec.exe -ArgumentList ('/i `"' + $gt.FullName + '`" /qn /norestart') -Wait }"</CommandLine>
+        </SynchronousCommand>
+
+        <!-- 2. Silently Install Dedicated QEMU Guest Agent -->
+        <SynchronousCommand wcm:action="add">
+          <Order>2</Order>
+          <Description>Install QEMU Guest Agent</Description>
+          <CommandLine>powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "$cd = (Get-Volume | Where-Object { Test-Path ($_.DriveLetter + ':\Drivers\qemu-ga-x86_64.msi') -or Test-Path ($_.DriveLetter + ':\Drivers\qemu-ga-aarch64.msi') }).DriveLetter; if ($cd) { $ga = Get-ChildItem ($cd + ':\Drivers\qemu-ga-*.msi') | Select-Object -First 1; Start-Process msiexec.exe -ArgumentList ('/i `"' + $ga.FullName + '`" /qn /norestart') -Wait }"</CommandLine>
+        </SynchronousCommand>
+
+        <!-- 3. Configure and Start QEMU-GA Service with Auto-Restart -->
+        <SynchronousCommand wcm:action="add">
+          <Order>3</Order>
+          <Description>Configure and Start QEMU-GA Service</Description>
+          <CommandLine>powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "Set-Service -Name 'QEMU-GA' -StartupType Automatic -ErrorAction SilentlyContinue; Start-Service -Name 'QEMU-GA' -ErrorAction SilentlyContinue; sc.exe failure 'QEMU-GA' reset= 86400 actions= restart/5000/restart/10000/restart/60000"</CommandLine>
+        </SynchronousCommand>
+
+        <!-- 4. Enable Remote Desktop (RDP) and Open Firewall Port 3389 Across All Profiles -->
+        <SynchronousCommand wcm:action="add">
+          <Order>4</Order>
+          <Description>Enable Remote Desktop and Configure Firewall</Description>
+          <CommandLine>powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "Set-ItemProperty -Path 'HKLM:\System\CurrentControlSet\Control\Terminal Server' -Name 'fDenyTSConnections' -Value 0 -Force; Set-ItemProperty -Path 'HKLM:\System\CurrentControlSet\Control\Terminal Server\WinStations\RDP-Tcp' -Name 'UserAuthentication' -Value 1 -Force; Enable-NetFirewallRule -DisplayGroup 'Remote Desktop' -ErrorAction SilentlyContinue; netsh advfirewall firewall set rule group='remote desktop' new enable=Yes; Set-Service -Name 'TermService' -StartupType Automatic -ErrorAction SilentlyContinue; Start-Service -Name 'TermService' -ErrorAction SilentlyContinue"</CommandLine>
+        </SynchronousCommand>
+
+        <!-- 5. Execute Custom Post-Install Script (if present on ISO or locally staged) -->
+        <SynchronousCommand wcm:action="add">
+          <Order>5</Order>
+          <Description>Execute Custom Post-Install Script</Description>
+          <CommandLine>powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "$iso = (Get-Volume | Where-Object { Test-Path ($_.DriveLetter + ':\Scripts\postinstall.ps1') }).DriveLetter; if ($iso) { &amp; ('{0}:\Scripts\postinstall.ps1' -f $iso) *&gt;&amp;1 | Out-File -FilePath 'C:\Windows\Temp\postinstall.log' -Encoding utf8 } elseif (Test-Path 'C:\Windows\Setup\Scripts\postinstall.ps1') { &amp; 'C:\Windows\Setup\Scripts\postinstall.ps1' *&gt;&amp;1 | Out-File -FilePath 'C:\Windows\Temp\postinstall.log' -Encoding utf8 }"</CommandLine>
+        </SynchronousCommand>
+      </FirstLogonCommands>
+
+      <!-- Suppress Out-Of-Box Experience Screens -->
+      <OOBE>
+        <HideEULAPage>true</HideEULAPage>
+        <HideLocalAccountScreen>true</HideLocalAccountScreen>
+        <HideOEMRegistrationScreens>true</HideOEMRegistrationScreens>
+        <HideOnlineAccountScreens>true</HideOnlineAccountScreens>
+        <HideWirelessSetupInOOBE>true</HideWirelessSetupInOOBE>
+        <ProtectYourPC>3</ProtectYourPC>
+      </OOBE>
+
+      <!-- Local Administrator Account Password Configuration -->
+      <UserAccounts>
+        <AdministratorPassword>
+          <Value>YOUR_PASSWORD_HERE</Value>
+          <PlainText>true</PlainText>
+        </AdministratorPassword>
+      </UserAccounts>
+
+    </component>
+  </settings>
+</unattend>

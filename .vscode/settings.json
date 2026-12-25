@@ -1,0 +1,6 @@
+{
+    "svn.ignoreMissingSvnWarning": true,
+    "notebook.defaultFormatter": "ms-vscode.powershell",
+    "omnicopilot.defaultReasoningEffort": "high",
+    "omnicopilot.exposeToAgentsWindow": true
+}
